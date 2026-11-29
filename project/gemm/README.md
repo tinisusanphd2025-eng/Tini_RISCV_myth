@@ -146,4 +146,40 @@ Makerchip reports **"Simulation PASSED!!!"**, so the 2×2 GEMM compiled from C r
 
 ![Simulation PASSED in Makerchip](images/pipelined_passed.png)
 
-<!-- Final counter values and 3-cycle comparison to be added -->
+### Performance comparison: pipelined vs non-pipelined
+
+Both CPU files print one line in the Makerchip LOG when the program finishes:
+
+```
+RESULT: cycles=… instrs=… br_taken=… br_total=… jumps=… loads=…
+```
+
+**Dynamic instruction mix of the 2×2 GEMM** (from the instruction-level golden model in `to_m4asm.py`, which also confirms C = [19 22; 43 50]):
+
+| Item | Count |
+|---|---|
+| Instructions executed | 358 |
+| Conditional branches | 48 (25 taken, 23 not taken) |
+| Jumps (JAL) | 15 |
+| Loads / stores | 16 / 12 |
+
+**Latency and penalties** (expected values from the CPU timing rules; measured values from the `RESULT:` line go in the last column of each pair):
+
+| Metric | Non-pipelined (3-cycle) expected | measured | Pipelined expected | measured |
+|---|---|---|---|---|
+| Cycles (latency) | 358 × 3 = 1074 | | 358 + 112 = 470 | |
+| CPI | 3.00 | | 1.31 | |
+| Branch misses (taken branches) | – | | 25 | |
+| Branch-miss penalty cycles | – | | 25 × 2 = 50 | |
+| Jump penalty cycles | – | | 15 × 2 = 30 | |
+| Load-redirect penalty cycles | – | | 16 × 2 = 32 | |
+| Total penalty cycles | – | | 112 | |
+| Speedup | 1× | | 1074 / 470 ≈ **2.29×** | |
+
+### Analysis
+
+- **Why pipelining helps:** the 3-cycle CPU starts a new instruction only every 3 cycles, so CPI = 3. The pipelined CPU starts one instruction every cycle and uses register bypass to resolve read-after-write hazards without stalling.
+- **Branch misses:** RVMYTH always fetches PC + 4 (static "predict not taken"). Every **taken** branch is therefore a misprediction: the branch is resolved in stage @3, so the 2 instructions fetched after it are invalidated → **2 penalty cycles per miss**. In GEMM, 25 of 48 branches are taken (loop back-edges and the shift-add multiply loop), costing 50 cycles.
+- **Jumps and loads** use the same 2-cycle redirect (jumps to the target, loads replay the next instruction after the data returns), adding 62 more cycles.
+- **Result:** 112 of ≈470 pipelined cycles (≈24 %) are bubbles, so the speedup is ≈2.3× instead of the ideal 3×.
+- **Improvements:** a branch predictor (e.g. predict backward branches taken), resolving branches earlier, or loop unrolling (`-funroll-loops`) would reduce the misses; a hardware `MUL` (RV32M) would remove the inner multiply loop and most of its branches.

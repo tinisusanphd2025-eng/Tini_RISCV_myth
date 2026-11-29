@@ -226,6 +226,9 @@
          $br_total_cnt[31:0] = $reset ? 32'b0 : >>1$br_total_cnt + {31'b0, $counting && $valid && $is_b_instr};
          $jump_cnt[31:0]    = $reset ? 32'b0 : >>1$jump_cnt    + {31'b0, $counting && $valid_jump};
          $load_cnt[31:0]    = $reset ? 32'b0 : >>1$load_cnt    + {31'b0, $counting && $valid_load};
+         // Print the final counts in the LOG when the program finishes
+         \SV_plus
+            always_ff @(posedge clk) if ($done && !>>1$done_seen) $display("RESULT: cycles=%0d instrs=%0d br_taken=%0d br_total=%0d jumps=%0d loads=%0d", $cycle_cnt, $instr_cnt, $br_taken_cnt, $br_total_cnt, $jump_cnt, $load_cnt);
          
       @4
          // Data memory (word address = byte address / 4)
