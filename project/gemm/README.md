@@ -130,4 +130,20 @@ The complete pipelined RVMYTH CPU with the GEMM program compiles without errors 
 
 ![Pipelined CPU running GEMM in Makerchip](images/pipelined_compiled.png)
 
-<!-- Final result screenshots (PASSED, DMem 19 22 43 50, final counter values) to be added -->
+### Pipelined CPU: GEMM result is correct (PASSED)
+
+The testbench passes only when data memory holds C = [19 22; 43 50] in words 8–11 **and** the program has reached its final instruction:
+
+```tlv
+   *passed = |cpu/dmem[8]>>5$value == 32'd19 &&
+             |cpu/dmem[9]>>5$value == 32'd22 &&
+             |cpu/dmem[10]>>5$value == 32'd43 &&
+             |cpu/dmem[11]>>5$value == 32'd50 &&
+             |cpu>>5$done_seen;
+```
+
+Makerchip reports **"Simulation PASSED!!!"**, so the 2×2 GEMM compiled from C runs correctly on the pipelined RVMYTH CPU.
+
+![Simulation PASSED in Makerchip](images/pipelined_passed.png)
+
+<!-- Final counter values and 3-cycle comparison to be added -->
