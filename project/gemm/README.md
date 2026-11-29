@@ -121,3 +121,13 @@ The pipelined CPU does not reach 3× because 112 of its 470 cycles are bubbles f
 ## Step 8 – Report
 
 Fill in the table with the counter values measured in Makerchip, compare with the estimates above, and discuss: effect of the branch penalty, effect of matrix size (N = 3 or 4 needs a larger DMem), and ideas such as branch prediction or loop unrolling (`-funroll-loops`) to reduce misses.
+
+## Results
+
+### Pipelined CPU: compiles and runs in Makerchip
+
+The complete pipelined RVMYTH CPU with the GEMM program compiles without errors (all tabs green). The waveform shows the program running: stores to data memory (`dmem_wr_en`), loads (`dmem_rd_en`) and the performance counters (`cycle_cnt`, `br_taken_cnt`, `br_total_cnt`) counting.
+
+![Pipelined CPU running GEMM in Makerchip](images/pipelined_compiled.png)
+
+<!-- Final result screenshots (PASSED, DMem 19 22 43 50, final counter values) to be added -->
