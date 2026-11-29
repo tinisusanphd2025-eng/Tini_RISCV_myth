@@ -152,26 +152,20 @@ Day-wise notes, lab write-ups and screenshots from the **RISC-V based MYTH** (Mi
 
 ## MakerChip Link, Files and Screenshots
 
-- **Makerchip project:** _paste your shared Makerchip URL here_
-- **TL-Verilog source:** [src/RISC-V_CPU.tlv](src/RISC-V_CPU.tlv)
-- **Compiled Verilog (optional):** add `src/Pipelined_RV32I_CPU_Core.v`
+- **Final CPU (TL-Verilog):** [src/RISC-V_CPU.tlv](src/RISC-V_CPU.tlv): complete pipelined RV32I RVMYTH CPU (fetch, decode, register file with bypass, ALU, branches, jumps, loads/stores, 2-cycle redirect), running the GEMM test program
+- **Non-pipelined version:** [project/gemm/gemm_3cycle.tlv](project/gemm/gemm_3cycle.tlv)
+- **Run it:** open [makerchip.com](https://makerchip.com) → Launch Makerchip IDE, paste the file, press Ctrl + Enter → *Simulation PASSED!!!*
+- **Lab code files:** [src/labs/](src/labs/)
 
-### Block Diagram
+### Final CPU running GEMM: simulation passed
 
-<!-- ![Block Diagram](images/BlockDiagram.png) -->
+![Simulation PASSED](project/gemm/images/pipelined_passed.png)
 
-### Visualization
+### Performance counters
 
-<!-- ![Viz](images/Viz.png) -->
+![RESULT line](project/gemm/images/pipelined_result.png)
 
-### Waveforms
-
-<!-- ![Waveform 1](images/Waveform1.png) -->
-<!-- ![Waveform 2](images/Waveform2.png) -->
-
-### TL-Verilog Code
-
-<!-- ![TLV 1](images/tlv1.png) -->
+See the [GEMM project report](project/gemm/README.md) for the full results and analysis.
 
 ## Acknowledgements
 

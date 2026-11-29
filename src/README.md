@@ -1,6 +1,4 @@
 # Source
 
-Put your final Makerchip code here:
-
-- `RISC-V_CPU.tlv` – copy from Makerchip editor (the full file including `\m4_TLV_version`)
-- `Pipelined_RV32I_CPU_Core.v` – optional: Makerchip → *Nav-TLV / Compiled SV* export
+- `RISC-V_CPU.tlv` – final pipelined RVMYTH RV32I CPU with the GEMM test program and performance counters (same as `project/gemm/gemm_pipelined.tlv`). Paste into Makerchip and press Ctrl + Enter.
+- `labs/` – Makerchip code for the individual Day 4–5 labs.
