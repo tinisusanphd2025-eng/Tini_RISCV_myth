@@ -67,7 +67,7 @@ How the C code maps to the GCC assembly:
 | `a <<= 1; b >>= 1;` | `slli a4,a4,1` / `srai a5,a5,1` |
 | `while (b != 0)` | `beq a5,zero,.L3` |
 | `sum += …` | `add t1,t1,a2` |
-| `C[i*N+j] = sum;` | `add a5,t6,a0` / `sw t1,0(a5)` (C base 0x20 in `t6`) |
+| `C[i*N+j] = sum;` | `add a5,t6,a0` / `sw t1,0(a5)` (address = t6 + a0 = 0x20 + 8·i + 4·j) |
 | `while (1) ;` | `.L8: j .L8` (jump to itself) |
 
 `li`, `mv` and `j` are assembler pseudo-instructions (`addi rd, x0, imm`, `addi rd, rs, 0` and `jal x0, label`), so the code uses only RV32I base instructions: ADDI, ADD, ANDI, SLLI, SRAI, LW, SW, BEQ, JAL. No `MUL` and no library calls appear, as required for RVMYTH.
