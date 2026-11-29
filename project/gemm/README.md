@@ -163,45 +163,35 @@ RESULT: cycles=… instrs=… br_taken=… br_total=… jumps=… loads=…
 | Jumps (JAL) | 15 |
 | Loads / stores | 16 / 12 |
 
-**Latency and penalties** (expected values from the CPU timing rules; measured values from the `RESULT:` line go in the last column of each pair):
+**Measured result of the pipelined CPU** (printed in the Makerchip LOG):
 
-| Metric | Non-pipelined (3-cycle) expected | measured | Pipelined expected | measured |
-|---|---|---|---|---|
-| Cycles (latency) | 358 × 3 = 1074 | | 358 + 112 = 470 | |
-| CPI | 3.00 | | 1.31 | |
-| Branch misses (taken branches) | – | | 25 | |
-| Branch-miss penalty cycles | – | | 25 × 2 = 50 | |
-| Jump penalty cycles | – | | 15 × 2 = 30 | |
-| Load-redirect penalty cycles | – | | 16 × 2 = 32 | |
-| Total penalty cycles | – | | 112 | |
-| Speedup | 1× | | 1074 / 470 ≈ **2.29×** | |
+```
+RESULT: cycles=470 instrs=358 br_taken=25 br_total=48 jumps=15 loads=16
+```
 
-### Non-pipelined (3-cycle) CPU: measured CPI
+![Pipelined CPU RESULT line](images/pipelined_result.png)
 
-The 3-cycle version compiles and runs, but needs about 1074 cycles for the whole GEMM, which is more than Makerchip's simulation limit (≈ 1000 cycles). Makerchip stops with *"Simulation reached max cycles"* before the program ends:
+### Final comparison
 
-![3-cycle run stops at the Makerchip cycle limit](images/3cycle_max_cycles.png)
-
-The CPI can still be measured directly from the counters. At the same cursor position in the waveform:
-
-| Counter | Hex | Decimal |
+| Metric | Non-pipelined (3-cycle) | Pipelined |
 |---|---|---|
-| `cycle_cnt` | 0x24e | 590 |
-| `instr_cnt` | 0xc5 | 197 |
-| **CPI = cycles / instructions** | | **590 / 197 = 2.99 ≈ 3.0** |
+| Instructions executed | 358 | **358** (measured) |
+| Cycles (latency) | **1074** (= 3 × 358; measured CPI 3.0, see below) | **470** (measured) |
+| CPI | **3.00** (measured 590 / 197) | **1.31** (470 / 358) |
+| Conditional branches | 48 | **48** (measured) |
+| Branch misses (taken branches) | – (no prediction needed) | **25** (measured) |
+| Branch-miss penalty cycles | – | 25 × 2 = **50** |
+| Jumps (JAL) / penalty | – | 15 / 15 × 2 = **30** |
+| Loads / load-redirect penalty | – | 16 / 16 × 2 = **32** |
+| Total penalty cycles | – | **112** (= 470 − 358) |
+| **Speedup** | 1× | **1074 / 470 = 2.29×** |
 
-![3-cycle CPU: cycle and branch counters](images/3cycle_counters_cycle.png)
-
-![3-cycle CPU: instruction counter and fetched instruction](images/3cycle_counters_instr.png)
-
-The second screenshot also shows correct execution: the valid slot fetches instruction 33 (`imem_rd_addr = 0x21`, `instr = 0x01078813` = `addi a6, a5, 16`, PC 0x84). The other two slots of every 3 cycles are invalid filler slots, whose PC (0x314, 0x318 …) is ignored.
-
-Because each instruction takes exactly 3 cycles, the full GEMM latency on the 3-cycle CPU is **3 × 358 = 1074 cycles**.
+The measured counts agree exactly with the golden model: 470 = 358 instructions + 2 × (25 taken branches + 15 jumps + 16 loads).
 
 ### Analysis
 
 - **Why pipelining helps:** the 3-cycle CPU starts a new instruction only every 3 cycles, so CPI = 3. The pipelined CPU starts one instruction every cycle and uses register bypass to resolve read-after-write hazards without stalling.
 - **Branch misses:** RVMYTH always fetches PC + 4 (static "predict not taken"). Every **taken** branch is therefore a misprediction: the branch is resolved in stage @3, so the 2 instructions fetched after it are invalidated → **2 penalty cycles per miss**. In GEMM, 25 of 48 branches are taken (loop back-edges and the shift-add multiply loop), costing 50 cycles.
 - **Jumps and loads** use the same 2-cycle redirect (jumps to the target, loads replay the next instruction after the data returns), adding 62 more cycles.
-- **Result:** 112 of ≈470 pipelined cycles (≈24 %) are bubbles, so the speedup is ≈2.3× instead of the ideal 3×.
+- **Result:** 112 of the 470 pipelined cycles (23.8 %) are bubbles, so the measured speedup is 2.29× instead of the ideal 3×.
 - **Improvements:** a branch predictor (e.g. predict backward branches taken), resolving branches earlier, or loop unrolling (`-funroll-loops`) would reduce the misses; a hardware `MUL` (RV32M) would remove the inner multiply loop and most of its branches.
