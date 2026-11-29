@@ -222,8 +222,8 @@
          $counting = !$reset && !$done_seen;
          $cycle_cnt[31:0]   = $reset ? 32'b0 : >>1$cycle_cnt   + {31'b0, $counting};
          $instr_cnt[31:0]   = $reset ? 32'b0 : >>1$instr_cnt   + {31'b0, $counting && $valid};
-         $br_taken_cnt[31:0]= $reset ? 32'b0 : >>1$br_taken_cnt + {31'b0, $counting && $valid_taken_br};
-         $br_total_cnt[31:0]= $reset ? 32'b0 : >>1$br_total_cnt + {31'b0, $counting && $valid && $is_b_instr};
+         $br_taken_cnt[31:0] = $reset ? 32'b0 : >>1$br_taken_cnt + {31'b0, $counting && $valid_taken_br};
+         $br_total_cnt[31:0] = $reset ? 32'b0 : >>1$br_total_cnt + {31'b0, $counting && $valid && $is_b_instr};
          $jump_cnt[31:0]    = $reset ? 32'b0 : >>1$jump_cnt    + {31'b0, $counting && $valid_jump};
          $load_cnt[31:0]    = $reset ? 32'b0 : >>1$load_cnt    + {31'b0, $counting && $valid_load};
          
