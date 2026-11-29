@@ -176,6 +176,28 @@ RESULT: cycles=… instrs=… br_taken=… br_total=… jumps=… loads=…
 | Total penalty cycles | – | | 112 | |
 | Speedup | 1× | | 1074 / 470 ≈ **2.29×** | |
 
+### Non-pipelined (3-cycle) CPU: measured CPI
+
+The 3-cycle version compiles and runs, but needs about 1074 cycles for the whole GEMM, which is more than Makerchip's simulation limit (≈ 1000 cycles). Makerchip stops with *"Simulation reached max cycles"* before the program ends:
+
+![3-cycle run stops at the Makerchip cycle limit](images/3cycle_max_cycles.png)
+
+The CPI can still be measured directly from the counters. At the same cursor position in the waveform:
+
+| Counter | Hex | Decimal |
+|---|---|---|
+| `cycle_cnt` | 0x24e | 590 |
+| `instr_cnt` | 0xc5 | 197 |
+| **CPI = cycles / instructions** | | **590 / 197 = 2.99 ≈ 3.0** |
+
+![3-cycle CPU: cycle and branch counters](images/3cycle_counters_cycle.png)
+
+![3-cycle CPU: instruction counter and fetched instruction](images/3cycle_counters_instr.png)
+
+The second screenshot also shows correct execution: the valid slot fetches instruction 33 (`imem_rd_addr = 0x21`, `instr = 0x01078813` = `addi a6, a5, 16`, PC 0x84). The other two slots of every 3 cycles are invalid filler slots, whose PC (0x314, 0x318 …) is ignored.
+
+Because each instruction takes exactly 3 cycles, the full GEMM latency on the 3-cycle CPU is **3 × 358 = 1074 cycles**.
+
 ### Analysis
 
 - **Why pipelining helps:** the 3-cycle CPU starts a new instruction only every 3 cycles, so CPI = 3. The pipelined CPU starts one instruction every cycle and uses register bypass to resolve read-after-write hazards without stalling.
