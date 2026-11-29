@@ -45,6 +45,35 @@ riscv64-unknown-elf-objdump -d -M no-aliases gemm.elf
 
 Check that the code uses only RV32I and has no `call` to library functions (e.g. `__mulsi3`). This program uses: ADDI, ADD, AND, SLLI, SRAI, LW, SW, BEQ, BNE, JAL.
 
+### Compiled in the workshop VM (GCC)
+
+The same `gemm.c` compiled in the workshop Ubuntu VM with the RISC-V GCC toolchain:
+
+```bash
+riscv64-unknown-elf-gcc -O1 -march=rv32i -mabi=ilp32 -S gemm.c -o gemm.s
+cat gemm.s
+```
+
+Full output: [`gemm_gcc.s`](gemm_gcc.s) (SiFive GCC 8.3.0, `.attribute arch, "rv32i2p0"` = pure RV32I).
+
+How the C code maps to the GCC assembly:
+
+| C code | GCC assembly |
+|---|---|
+| `A[0] = 1; … B[3] = 8;` | `li a5,1` + `sw a5,0(zero)` … `sw a5,28(zero)`: 8 stores to addresses 0x00–0x1c |
+| `for (i …)` / `for (j …)` / `for (k …)` | loop counters in `a1`, `a0`, `a6`/`t3`; loop exits with `beq` (`.L14`, `.L7`, `.L8`) |
+| `A[i*N+k]`, `B[k*N+j]` | `lw a4,0(a6)` and `lw a5,0(t3)`; pointers step by 4 (A row) and 8 (B column) |
+| `mul()`: `if (b & 1) result += a;` | `andi a3,a5,1` / `beq a3,zero,.L4` / `add a2,a2,a4` |
+| `a <<= 1; b >>= 1;` | `slli a4,a4,1` / `srai a5,a5,1` |
+| `while (b != 0)` | `beq a5,zero,.L3` |
+| `sum += …` | `add t1,t1,a2` |
+| `C[i*N+j] = sum;` | `add a5,t6,a0` / `sw t1,0(a5)` (C base 0x20 in `t6`) |
+| `while (1) ;` | `.L8: j .L8` (jump to itself) |
+
+`li`, `mv` and `j` are assembler pseudo-instructions (`addi rd, x0, imm`, `addi rd, rs, 0` and `jal x0, label`), so the code uses only RV32I base instructions: ADDI, ADD, ANDI, SLLI, SRAI, LW, SW, BEQ, JAL. No `MUL` and no library calls appear, as required for RVMYTH.
+
+GCC and clang (used for `gemm.dump` and the RVMYTH test program) produce different but equivalent code: e.g. GCC tests the low bit with `andi` + `beq`, clang uses a branch-free `slli`/`srai`/`and` mask. Both compute C = [19 22; 43 50].
+
 ## Step 3 – Convert to an RVMYTH test program
 
 ```bash
